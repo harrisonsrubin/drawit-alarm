@@ -1,0 +1,2 @@
+dash>=4.0
+-r ../models/requirements.txt

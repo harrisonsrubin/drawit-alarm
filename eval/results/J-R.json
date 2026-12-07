@@ -1,0 +1,199 @@
+{
+  "slice": "J-R",
+  "n_classes": 90,
+  "split": "test",
+  "n_eval": 54000,
+  "per_class_drawings": 6000,
+  "gru_weight_in_blend": 0.5,
+  "metrics": {
+    "mobilenet": {
+      "accuracy": 0.837,
+      "macro_precision": 0.8388895824788607,
+      "macro_recall": 0.8370000000000002,
+      "macro_f1": 0.8369842925913396,
+      "roc_auc": 0.9970490341933695,
+      "pr_auc": 0.9049942834323991,
+      "top1_accuracy": 0.837,
+      "top3_accuracy": 0.9543333333333334,
+      "top5_accuracy": 0.9747777777777777
+    },
+    "gru": {
+      "accuracy": 0.825925925925926,
+      "macro_precision": 0.8272469856779433,
+      "macro_recall": 0.8259259259259258,
+      "macro_f1": 0.8243861063112313,
+      "roc_auc": 0.9968518461298377,
+      "pr_auc": 0.8964595142978559,
+      "top1_accuracy": 0.825925925925926,
+      "top3_accuracy": 0.9483703703703704,
+      "top5_accuracy": 0.9710740740740741
+    },
+    "blend": {
+      "accuracy": 0.8781481481481481,
+      "macro_precision": 0.8782654805802562,
+      "macro_recall": 0.8781481481481481,
+      "macro_f1": 0.8772463591520878,
+      "roc_auc": 0.9981678807740326,
+      "pr_auc": 0.934554189391812,
+      "top1_accuracy": 0.8781481481481481,
+      "top3_accuracy": 0.9667222222222223,
+      "top5_accuracy": 0.9825185185185186
+    }
+  },
+  "partial_fractions": [
+    0.25,
+    0.5,
+    0.75,
+    1.0
+  ],
+  "partial_accuracy": {
+    "mobilenet": [
+      0.37877777777777777,
+      0.5691851851851852,
+      0.7840925925925926,
+      0.837
+    ],
+    "gru": [
+      0.5401851851851852,
+      0.6715555555555556,
+      0.7967962962962963,
+      0.8256111111111111
+    ],
+    "blend": [
+      0.49342592592592593,
+      0.6713333333333333,
+      0.8426481481481481,
+      0.8781111111111111
+    ]
+  },
+  "params": {
+    "mobilenet": 1610106,
+    "gru": 232186
+  },
+  "cpu_latency_ms": {
+    "mobilenet": 79.73158350796439,
+    "gru": 0.44124998385086656,
+    "blend": 79.80016598594375
+  },
+  "dismissal_simulation": {
+    "mobilenet": {
+      "drawings": 1800,
+      "solved_rate": 0.9711111111111111,
+      "mean_strokes_to_dismiss": 2.4239130434782608,
+      "median_strokes_to_dismiss": 2.0,
+      "mean_fraction_of_drawing": 0.5997537651133684,
+      "mean_strokes_per_drawing": 5.014444444444444,
+      "dismissed_by_stroke": {
+        "1": 0.38333333333333336,
+        "2": 0.6283333333333333,
+        "3": 0.7905555555555556,
+        "5": 0.9083333333333333
+      }
+    },
+    "gru": {
+      "drawings": 1800,
+      "solved_rate": 0.9661111111111111,
+      "mean_strokes_to_dismiss": 2.2788959171937897,
+      "median_strokes_to_dismiss": 2.0,
+      "mean_fraction_of_drawing": 0.5745529577773401,
+      "mean_strokes_per_drawing": 5.014444444444444,
+      "dismissed_by_stroke": {
+        "1": 0.4305555555555556,
+        "2": 0.69,
+        "3": 0.8061111111111111,
+        "5": 0.9072222222222223
+      }
+    },
+    "blend": {
+      "drawings": 1800,
+      "solved_rate": 0.9822222222222222,
+      "mean_strokes_to_dismiss": 2.2516968325791855,
+      "median_strokes_to_dismiss": 2.0,
+      "mean_fraction_of_drawing": 0.572431831838861,
+      "mean_strokes_per_drawing": 5.014444444444444,
+      "dismissed_by_stroke": {
+        "1": 0.42333333333333334,
+        "2": 0.6938888888888889,
+        "3": 0.83,
+        "5": 0.9327777777777778
+      }
+    }
+  },
+  "most_confused": [
+    {
+      "true": "ocean",
+      "predicted": "river",
+      "count": 104
+    },
+    {
+      "true": "pool",
+      "predicted": "pond",
+      "count": 82
+    },
+    {
+      "true": "oven",
+      "predicted": "microwave",
+      "count": 81
+    },
+    {
+      "true": "marker",
+      "predicted": "pencil",
+      "count": 73
+    },
+    {
+      "true": "pencil",
+      "predicted": "marker",
+      "count": 71
+    },
+    {
+      "true": "piano",
+      "predicted": "keyboard",
+      "count": 66
+    },
+    {
+      "true": "pond",
+      "predicted": "pool",
+      "count": 50
+    },
+    {
+      "true": "passport",
+      "predicted": "power outlet",
+      "count": 49
+    },
+    {
+      "true": "panda",
+      "predicted": "monkey",
+      "count": 47
+    },
+    {
+      "true": "leg",
+      "predicted": "knee",
+      "count": 46
+    },
+    {
+      "true": "knee",
+      "predicted": "leg",
+      "count": 44
+    },
+    {
+      "true": "parrot",
+      "predicted": "penguin",
+      "count": 39
+    },
+    {
+      "true": "potato",
+      "predicted": "pond",
+      "count": 38
+    },
+    {
+      "true": "pond",
+      "predicted": "potato",
+      "count": 38
+    },
+    {
+      "true": "lipstick",
+      "predicted": "lighter",
+      "count": 37
+    }
+  ]
+}

@@ -1,0 +1,199 @@
+{
+  "slice": "A-I",
+  "n_classes": 157,
+  "split": "test",
+  "n_eval": 94200,
+  "per_class_drawings": 6000,
+  "gru_weight_in_blend": 0.5,
+  "metrics": {
+    "mobilenet": {
+      "accuracy": 0.8059129511677282,
+      "macro_precision": 0.8076350688328446,
+      "macro_recall": 0.8059129511677282,
+      "macro_f1": 0.8050610169611973,
+      "roc_auc": 0.9973171553749979,
+      "pr_auc": 0.8753983677605456,
+      "top1_accuracy": 0.8059129511677282,
+      "top3_accuracy": 0.9394585987261147,
+      "top5_accuracy": 0.9646496815286624
+    },
+    "gru": {
+      "accuracy": 0.7993205944798302,
+      "macro_precision": 0.8006046612798895,
+      "macro_recall": 0.7993205944798302,
+      "macro_f1": 0.7975364583055455,
+      "roc_auc": 0.9972191575593845,
+      "pr_auc": 0.8702570764206382,
+      "top1_accuracy": 0.7993205944798302,
+      "top3_accuracy": 0.9352866242038217,
+      "top5_accuracy": 0.9616772823779193
+    },
+    "blend": {
+      "accuracy": 0.8514331210191083,
+      "macro_precision": 0.8513950599975494,
+      "macro_recall": 0.8514331210191084,
+      "macro_f1": 0.8499222212370745,
+      "roc_auc": 0.9983485997128312,
+      "pr_auc": 0.9117988671770496,
+      "top1_accuracy": 0.8514331210191083,
+      "top3_accuracy": 0.9566029723991507,
+      "top5_accuracy": 0.9757006369426752
+    }
+  },
+  "partial_fractions": [
+    0.25,
+    0.5,
+    0.75,
+    1.0
+  ],
+  "partial_accuracy": {
+    "mobilenet": [
+      0.30306794055201697,
+      0.5057324840764331,
+      0.7451273885350318,
+      0.8059129511677282
+    ],
+    "gru": [
+      0.46079617834394904,
+      0.608927813163482,
+      0.7571019108280255,
+      0.7973779193205944
+    ],
+    "blend": [
+      0.40888535031847134,
+      0.6069851380042462,
+      0.8042356687898089,
+      0.851104033970276
+    ]
+  },
+  "params": {
+    "mobilenet": 1678781,
+    "gru": 240829
+  },
+  "cpu_latency_ms": {
+    "mobilenet": 79.27668749471195,
+    "gru": 1.1590420035645366,
+    "blend": 79.12893753382377
+  },
+  "dismissal_simulation": {
+    "mobilenet": {
+      "drawings": 3140,
+      "solved_rate": 0.9640127388535031,
+      "mean_strokes_to_dismiss": 2.633961017509085,
+      "median_strokes_to_dismiss": 2.0,
+      "mean_fraction_of_drawing": 0.6155452596759735,
+      "mean_strokes_per_drawing": 5.119745222929937,
+      "dismissed_by_stroke": {
+        "1": 0.304140127388535,
+        "2": 0.5898089171974522,
+        "3": 0.7439490445859872,
+        "5": 0.8888535031847133
+      }
+    },
+    "gru": {
+      "drawings": 3140,
+      "solved_rate": 0.956687898089172,
+      "mean_strokes_to_dismiss": 2.4340878828229027,
+      "median_strokes_to_dismiss": 2.0,
+      "mean_fraction_of_drawing": 0.5814874566347956,
+      "mean_strokes_per_drawing": 5.119745222929937,
+      "dismissed_by_stroke": {
+        "1": 0.3560509554140127,
+        "2": 0.6452229299363057,
+        "3": 0.7764331210191083,
+        "5": 0.8949044585987261
+      }
+    },
+    "blend": {
+      "drawings": 3140,
+      "solved_rate": 0.9761146496815286,
+      "mean_strokes_to_dismiss": 2.4815660685154977,
+      "median_strokes_to_dismiss": 2.0,
+      "mean_fraction_of_drawing": 0.5883307922324295,
+      "mean_strokes_per_drawing": 5.119745222929937,
+      "dismissed_by_stroke": {
+        "1": 0.3429936305732484,
+        "2": 0.639171974522293,
+        "3": 0.7847133757961784,
+        "5": 0.9095541401273886
+      }
+    }
+  },
+  "most_confused": [
+    {
+      "true": "cake",
+      "predicted": "birthday cake",
+      "count": 245
+    },
+    {
+      "true": "cup",
+      "predicted": "coffee cup",
+      "count": 166
+    },
+    {
+      "true": "birthday cake",
+      "predicted": "cake",
+      "count": 166
+    },
+    {
+      "true": "hockey stick",
+      "predicted": "golf club",
+      "count": 123
+    },
+    {
+      "true": "guitar",
+      "predicted": "cello",
+      "count": 118
+    },
+    {
+      "true": "goatee",
+      "predicted": "beard",
+      "count": 114
+    },
+    {
+      "true": "hot tub",
+      "predicted": "bathtub",
+      "count": 93
+    },
+    {
+      "true": "golf club",
+      "predicted": "hockey stick",
+      "count": 88
+    },
+    {
+      "true": "duck",
+      "predicted": "bird",
+      "count": 86
+    },
+    {
+      "true": "cloud",
+      "predicted": "bush",
+      "count": 82
+    },
+    {
+      "true": "bird",
+      "predicted": "duck",
+      "count": 79
+    },
+    {
+      "true": "blackberry",
+      "predicted": "grapes",
+      "count": 78
+    },
+    {
+      "true": "firetruck",
+      "predicted": "bus",
+      "count": 70
+    },
+    {
+      "true": "bush",
+      "predicted": "cloud",
+      "count": 67
+    },
+    {
+      "true": "cello",
+      "predicted": "guitar",
+      "count": 67
+    }
+  ]
+}

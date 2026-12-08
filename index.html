@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DrawIt Alarm: an alarm clock you dismiss by drawing</title>
+<meta name="description" content="An alarm clock you turn off by drawing a doodle, recognized live by deep learning models trained on Google QuickDraw.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #07070f;
+    --panel: rgba(18, 18, 34, 0.62);
+    --surface: #0d0d1a;           /* chart surface (palette validated against it) */
+    --border: rgba(255, 255, 255, 0.09);
+    --text: #eef0ff;
+    --muted: #8b8fb3;
+    --grid: rgba(255, 255, 255, 0.07);
+    --c1: #22d3ee; --c2: #a855f7; --c3: #f472b6;   /* brand accents (app) */
+    /* chart series: dark-mode steps of the app's hues, validated for CVD/contrast */
+    --s-mobilenet: #0ea5c6; --s-gru: #a855f7; --s-blend: #e0559f;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font-family: "Space Grotesk", system-ui, sans-serif; line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--c1); }
+  .bg { position: fixed; inset: 0; overflow: hidden; z-index: 0; pointer-events: none; }
+  .blob { position: absolute; width: 55vmax; height: 55vmax; border-radius: 50%;
+    filter: blur(90px); opacity: .28; mix-blend-mode: screen;
+    animation: drift 26s ease-in-out infinite alternate; }
+  .b1 { background: var(--c1); top: -20vmax; left: -15vmax; }
+  .b2 { background: var(--c2); bottom: -25vmax; right: -15vmax; animation-delay: -8s; }
+  .b3 { background: var(--c3); top: 30%; left: 40%; width: 35vmax; height: 35vmax; opacity: .14; animation-delay: -16s; }
+  @keyframes drift { 0% { transform: translate(0,0) scale(1); } 50% { transform: translate(6vmax,4vmax) scale(1.1); } 100% { transform: translate(-4vmax,7vmax) scale(.95); } }
+  @media (prefers-reduced-motion: reduce) { .blob { animation: none; } html { scroll-behavior: auto; } }
+
+  main { position: relative; z-index: 1; max-width: 1040px; margin: 0 auto; padding: 0 20px 80px; }
+  section { margin-top: 72px; }
+  h1, h2, h3 { line-height: 1.15; margin: 0; }
+  h2 { font-size: clamp(26px, 3.4vw, 36px); font-weight: 700; letter-spacing: -.01em; }
+  h3 { font-size: 18px; font-weight: 600; }
+  .eyebrow { color: var(--c1); text-transform: uppercase; letter-spacing: .18em; font-size: 12px; font-weight: 600; margin-bottom: 10px; }
+  .lead { color: #c9ccec; font-size: 18px; max-width: 720px; }
+  .muted { color: var(--muted); }
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: 22px;
+    backdrop-filter: blur(20px) saturate(140%); -webkit-backdrop-filter: blur(20px) saturate(140%);
+    padding: 24px; box-shadow: 0 30px 80px -40px rgba(0,0,0,.8); }
+
+  /* hero */
+  header.hero { padding: 96px 0 24px; }
+  .hero h1 { font-size: clamp(44px, 7vw, 80px); font-weight: 700; letter-spacing: -.03em;
+    background: linear-gradient(100deg, #fff 10%, var(--c1) 45%, var(--c2) 75%, var(--c3));
+    -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .hero .lead { margin: 18px 0 30px; font-size: clamp(18px, 2.2vw, 22px); }
+  .actions { display: flex; flex-wrap: wrap; gap: 12px; }
+  .btn { display: inline-flex; align-items: center; gap: 8px; padding: 13px 22px; border-radius: 999px;
+    font: 600 16px "Space Grotesk", sans-serif; text-decoration: none; border: 1px solid var(--border); color: var(--text); }
+  .btn.primary { background: linear-gradient(100deg, var(--c1), var(--c2) 60%, var(--c3)); color: #0b0b16; border: 0; }
+  .btn.ghost { background: rgba(255,255,255,.05); }
+  .btn:hover { filter: brightness(1.1); }
+  .btn:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+  .btn[aria-disabled="true"] { opacity: .55; pointer-events: none; }
+  .note { font-size: 14px; color: var(--muted); margin-top: 14px; }
+
+  /* stat tiles */
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-top: 48px; }
+  .stat .value { font-size: clamp(30px, 4vw, 42px); font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+  .stat .label { color: var(--muted); font-size: 14px; line-height: 1.4; margin-top: 4px; }
+  @media (max-width: 820px) { .stats { grid-template-columns: repeat(2, 1fr); } }
+
+  /* steps & model cards */
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 28px; }
+  @media (max-width: 820px) { .grid3 { grid-template-columns: 1fr; } }
+  .step-n { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-weight: 700;
+    background: rgba(34,211,238,.12); color: var(--c1); margin-bottom: 14px; }
+  .card p { margin: 8px 0 0; color: #c9ccec; }
+  .tag { display: inline-block; font-size: 12px; padding: 2px 10px; border-radius: 999px; border: 1px solid var(--border); color: var(--muted); margin-top: 12px; }
+  .swatch { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 8px; vertical-align: 1px; }
+
+  /* tables */
+  .table-wrap { overflow-x: auto; margin-top: 20px; }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 15px; }
+  th, td { padding: 10px 12px; text-align: right; border-bottom: 1px solid var(--border); white-space: nowrap; }
+  th:first-child, td:first-child, th:nth-child(2), td:nth-child(2) { text-align: left; }
+  thead th { color: var(--muted); font-weight: 500; font-size: 13px; text-transform: uppercase; letter-spacing: .06em; }
+  tbody tr.group-start td { border-top: 1px solid rgba(255,255,255,.18); }
+  td.best { font-weight: 700; color: #fff; }
+  caption { caption-side: bottom; text-align: left; color: var(--muted); font-size: 13px; padding-top: 10px; }
+
+  /* chart */
+  .legend { display: flex; flex-wrap: wrap; gap: 18px; font-size: 14px; color: #c9ccec; margin: 18px 0 6px; }
+  .legend span { display: inline-flex; align-items: center; }
+  .legend i { width: 18px; height: 2px; border-radius: 2px; margin-right: 8px; display: inline-block; }
+  .multiples { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  @media (max-width: 820px) { .multiples { grid-template-columns: 1fr; } }
+  .panel { position: relative; background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 14px 10px 6px; }
+  .panel h3 { font-size: 15px; padding-left: 8px; }
+  .panel h3 small { color: var(--muted); font-weight: 400; }
+  .panel svg { display: block; width: 100%; height: auto; overflow: visible; }
+  .axis text { fill: var(--muted); font-size: 11px; font-family: "Space Grotesk", sans-serif; }
+  .tooltip { position: absolute; pointer-events: none; background: #1b1b30; border: 1px solid rgba(255,255,255,.14);
+    border-radius: 10px; padding: 8px 12px; font-size: 13px; line-height: 1.5; white-space: nowrap; opacity: 0;
+    transition: opacity .12s; box-shadow: 0 10px 30px rgba(0,0,0,.5); z-index: 5; }
+  .tooltip b { font-weight: 600; }
+  .tooltip .row { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+  details { margin-top: 14px; }
+  summary { cursor: pointer; color: var(--muted); font-size: 14px; }
+
+  .confused { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 24px; }
+  @media (max-width: 820px) { .confused { grid-template-columns: 1fr; } }
+  .confused ul { list-style: none; padding: 0; margin: 10px 0 0; }
+  .confused li { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid var(--border); font-size: 15px; }
+  .confused li span:last-child { color: var(--muted); font-variant-numeric: tabular-nums; }
+
+  h2 + .card, .lead + .card { margin-top: 24px; }
+  ul.plain { padding-left: 20px; color: #c9ccec; }
+  ul.plain li { margin: 8px 0; }
+  footer { margin-top: 80px; padding-top: 24px; border-top: 1px solid var(--border); color: var(--muted); font-size: 14px; }
+</style>
+</head>
+<body>
+<div class="bg" aria-hidden="true"><div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div></div>
+
+<main>
+  <header class="hero">
+    <div class="eyebrow">Deep learning class project</div>
+    <h1>DrawIt Alarm</h1>
+    <p class="lead">An alarm clock you can only turn off by drawing. When it rings, you're asked to sketch a random object, and a neural network watches you draw. Once your doodle is in its top 3 guesses, the alarm stops.</p>
+    <div class="actions">
+      <a class="btn primary" id="try-btn" href="web/">Try the alarm</a>
+      <a class="btn ghost" href="https://github.com/harrisonsrubin/drawit-alarm" target="_blank" rel="noopener">View the code</a>
+      <a class="btn ghost" href="#results">See the results</a>
+    </div>
+    <p class="note" id="try-note">Runs entirely in your browser: the models are downloaded once (about 7.5 MB) and your drawings never leave your device. Press "Try it now" to ring immediately, or set an alarm, keep the tab open and click the page once so it can play sound.</p>
+
+    <div class="stats" id="stats"></div>
+  </header>
+
+  <section id="how">
+    <div class="eyebrow">How it works</div>
+    <h2>Wake up enough to draw a giraffe</h2>
+    <div class="grid3">
+      <div class="card"><div class="step-n">1</div><h3>The alarm rings</h3><p>The app picks a random word from Google's QuickDraw dataset, which has 345 everyday categories like "giraffe", "bicycle" and "the Eiffel Tower".</p></div>
+      <div class="card"><div class="step-n">2</div><h3>You draw</h3><p>After every stroke, the drawing is sent to the models, and their top 3 guesses appear under the canvas with probabilities.</p></div>
+      <div class="card"><div class="step-n">3</div><h3>It recognizes it</h3><p>As soon as the target word is among the top 3 guesses, the alarm stops. Usually that takes two or three strokes.</p></div>
+    </div>
+  </section>
+
+  <section id="models">
+    <div class="eyebrow">Models</div>
+    <h2>Two ways to read a doodle</h2>
+    <p class="lead">Each model was trained on the first 6,000 recognized drawings of every category, split 80/10/10 into training, validation and test sets. The work was divided alphabetically into three parts: A–I, J–R and S–Z.</p>
+    <div class="grid3">
+      <div class="card">
+        <h3><span class="swatch" style="background:var(--s-mobilenet)"></span>MobileNetV3-Small</h3>
+        <p>Looks at the finished picture. Strokes are drawn into a 28×28 image, which is enlarged to 64×64 for a model pretrained on ImageNet and fine-tuned for 5 epochs.</p>
+        <span class="tag">≈1.6M parameters · bitmap</span>
+      </div>
+      <div class="card">
+        <h3><span class="swatch" style="background:var(--s-gru)"></span>StrokeGRU</h3>
+        <p>Follows the pen. Reads the drawing as a sequence of pen movements (Δx, Δy, pen lifted) with 1D convolutions and a 2-layer GRU. Half of its training drawings were cut off early, so it learned to recognize partial sketches.</p>
+        <span class="tag">≈235K parameters · 7× smaller · strokes</span>
+      </div>
+      <div class="card">
+        <h3><span class="swatch" style="background:var(--s-blend)"></span>Blend</h3>
+        <p>Averages the two models' probabilities 50/50. The two models make different mistakes, so the blend beats both of them. This is what the app uses.</p>
+        <span class="tag">used in the app</span>
+      </div>
+    </div>
+  </section>
+
+  <section id="results">
+    <div class="eyebrow">Results</div>
+    <h2>Accuracy on the test set</h2>
+    <p class="lead">207,000 test drawings that no model saw during training. Bold marks the best model for each part of the alphabet.</p>
+    <div class="card table-wrap">
+      <table id="cls-table">
+        <thead><tr><th>Categories</th><th>Model</th><th>Accuracy</th><th>Top-3</th><th>Top-5</th><th>Macro F1</th><th>ROC-AUC</th><th>PR-AUC</th></tr></thead>
+        <tbody></tbody>
+        <caption>Top-3 accuracy is what matters for the alarm: the alarm stops when the target is anywhere in the top 3.</caption>
+      </table>
+    </div>
+  </section>
+
+  <section id="partial">
+    <div class="eyebrow">Recognizing unfinished drawings</div>
+    <h2>The stroke model guesses sooner</h2>
+    <p class="lead">Each test drawing was cut off after 25%, 50% and 75% of its strokes. With a quarter of the drawing, the GRU is 16–18 points ahead of MobileNet. MobileNet catches up once the drawing is finished, and the blend is best from halfway on.</p>
+    <div class="legend" aria-hidden="true">
+      <span><i style="background:var(--s-mobilenet)"></i>MobileNet (image)</span>
+      <span><i style="background:var(--s-gru)"></i>GRU (strokes)</span>
+      <span><i style="background:var(--s-blend)"></i>Blend</span>
+    </div>
+    <div class="multiples" id="partial-charts"></div>
+    <details>
+      <summary>Show as a table</summary>
+      <div class="table-wrap"><table id="partial-table">
+        <thead><tr><th>Categories</th><th>Model</th><th>25% of strokes</th><th>50%</th><th>75%</th><th>100%</th></tr></thead>
+        <tbody></tbody>
+      </table></div>
+    </details>
+  </section>
+
+  <section id="dismissal">
+    <div class="eyebrow">Does it actually stop the alarm?</div>
+    <h2>Dismissal simulation</h2>
+    <p class="lead">6,900 test drawings (20 per category) were replayed one stroke at a time through the app's own code, checking after each stroke whether the target had reached the top 3.</p>
+    <div class="card table-wrap">
+      <table id="sim-table">
+        <thead><tr><th>Categories</th><th>Model</th><th>Alarm stopped</th><th>Avg. strokes needed</th><th>Share of drawing</th><th>By stroke 1</th><th>By stroke 3</th></tr></thead>
+        <tbody></tbody>
+        <caption>"Avg. strokes needed" counts only drawings that stopped the alarm. A typical drawing has about 5 strokes.</caption>
+      </table>
+    </div>
+  </section>
+
+  <section id="mistakes">
+    <div class="eyebrow">Where it goes wrong</div>
+    <h2>Most-confused categories</h2>
+    <p class="lead">Most of MobileNet's mistakes are between things people draw almost the same way. The number is how many test drawings were mixed up.</p>
+    <div class="confused" id="confused"></div>
+  </section>
+
+  <section id="limits">
+    <div class="eyebrow">Limitations</div>
+    <h2>What we'd do next</h2>
+    <div class="card">
+      <ul class="plain">
+        <li><b>Each drawing is scored within one part of the alphabet.</b> The three parts were trained separately and their scores can't be compared, so the app scores a drawing with the models for the target's part. Guesses come from 90–157 categories, not all 345, which makes the alarm somewhat easier to dismiss. One 345-category model would fix this.</li>
+        <li><b>The blend is a fixed 50/50.</b> Trusting the GRU more early in a drawing and MobileNet more later could combine their strengths.</li>
+        <li><b>No user study.</b> The dismissal results come from replaying dataset drawings, not from people drawing half-asleep.</li>
+        <li><b>Short training.</b> 5 epochs (MobileNet) and 10 epochs (GRU) with no data augmentation leave room to improve.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section id="team">
+    <div class="eyebrow">Team</div>
+    <h2>Who built it</h2>
+    <div class="grid3">
+      <div class="card"><h3>Nathan</h3><p>Trained the A–I models (157 categories) and built the alarm clock app.</p></div>
+      <div class="card"><h3>Harrison</h3><p>Trained the J–R models (90 categories), and validated and tested the app.</p></div>
+      <div class="card"><h3>Grace</h3><p>Trained the S–Z models (98 categories), connected all models in the app and evaluated them.</p></div>
+    </div>
+  </section>
+
+  <footer>
+    Data: <a href="https://quickdraw.withgoogle.com/data" target="_blank" rel="noopener">Google Quick, Draw! dataset</a> (CC BY 4.0) ·
+    Code: <a href="https://github.com/harrisonsrubin/drawit-alarm" target="_blank" rel="noopener">github.com/harrisonsrubin/drawit-alarm</a>
+  </footer>
+</main>
+
+<script>
+// ---------------------------------------------------------------- configuration
+// Generated from eval/results/<slice>.json (test split)
+const DATA = {"A-I":{"classes":157,"n_eval":94200,"metrics":{"mobilenet":{"accuracy":0.8059,"macro_f1":0.8051,"roc_auc":0.9973,"pr_auc":0.8754,"top3_accuracy":0.9395,"top5_accuracy":0.9646},"gru":{"accuracy":0.7993,"macro_f1":0.7975,"roc_auc":0.9972,"pr_auc":0.8703,"top3_accuracy":0.9353,"top5_accuracy":0.9617},"blend":{"accuracy":0.8514,"macro_f1":0.8499,"roc_auc":0.9983,"pr_auc":0.9118,"top3_accuracy":0.9566,"top5_accuracy":0.9757}},"partial":{"mobilenet":[0.3031,0.5057,0.7451,0.8059],"gru":[0.4608,0.6089,0.7571,0.7974],"blend":[0.4089,0.607,0.8042,0.8511]},"params":{"mobilenet":1678781,"gru":240829},"latency":{"mobilenet":79.3,"gru":1.2,"blend":79.1},"sim":{"mobilenet":{"solved":0.964,"strokes":2.63,"frac":0.616,"by1":0.3041,"by3":0.7439,"n":3140},"gru":{"solved":0.9567,"strokes":2.43,"frac":0.581,"by1":0.3561,"by3":0.7764,"n":3140},"blend":{"solved":0.9761,"strokes":2.48,"frac":0.588,"by1":0.343,"by3":0.7847,"n":3140}},"confused":[["cake","birthday cake",245],["cup","coffee cup",166],["birthday cake","cake",166],["hockey stick","golf club",123],["guitar","cello",118],["goatee","beard",114]]},"J-R":{"classes":90,"n_eval":54000,"metrics":{"mobilenet":{"accuracy":0.837,"macro_f1":0.837,"roc_auc":0.997,"pr_auc":0.905,"top3_accuracy":0.9543,"top5_accuracy":0.9748},"gru":{"accuracy":0.8259,"macro_f1":0.8244,"roc_auc":0.9969,"pr_auc":0.8965,"top3_accuracy":0.9484,"top5_accuracy":0.9711},"blend":{"accuracy":0.8781,"macro_f1":0.8772,"roc_auc":0.9982,"pr_auc":0.9346,"top3_accuracy":0.9667,"top5_accuracy":0.9825}},"partial":{"mobilenet":[0.3788,0.5692,0.7841,0.837],"gru":[0.5402,0.6716,0.7968,0.8256],"blend":[0.4934,0.6713,0.8426,0.8781]},"params":{"mobilenet":1610106,"gru":232186},"latency":{"mobilenet":79.7,"gru":0.4,"blend":79.8},"sim":{"mobilenet":{"solved":0.9711,"strokes":2.42,"frac":0.6,"by1":0.3833,"by3":0.7906,"n":1800},"gru":{"solved":0.9661,"strokes":2.28,"frac":0.575,"by1":0.4306,"by3":0.8061,"n":1800},"blend":{"solved":0.9822,"strokes":2.25,"frac":0.572,"by1":0.4233,"by3":0.83,"n":1800}},"confused":[["ocean","river",104],["pool","pond",82],["oven","microwave",81],["marker","pencil",73],["pencil","marker",71],["piano","keyboard",66]]},"S-Z":{"classes":98,"n_eval":58800,"metrics":{"mobilenet":{"accuracy":0.8646,"macro_f1":0.8647,"roc_auc":0.998,"pr_auc":0.9294,"top3_accuracy":0.9627,"top5_accuracy":0.9784},"gru":{"accuracy":0.8462,"macro_f1":0.8455,"roc_auc":0.9976,"pr_auc":0.9154,"top3_accuracy":0.9545,"top5_accuracy":0.9743},"blend":{"accuracy":0.899,"macro_f1":0.8985,"roc_auc":0.9988,"pr_auc":0.9515,"top3_accuracy":0.9737,"top5_accuracy":0.9849}},"partial":{"mobilenet":[0.3733,0.5802,0.8129,0.8646],"gru":[0.5541,0.6933,0.8169,0.8457],"blend":[0.5079,0.696,0.8639,0.899]},"params":{"mobilenet":1618306,"gru":233218},"latency":{"mobilenet":80.2,"gru":1.3,"blend":80.9},"sim":{"mobilenet":{"solved":0.9704,"strokes":2.35,"frac":0.613,"by1":0.3745,"by3":0.8082,"n":1960},"gru":{"solved":0.9673,"strokes":2.13,"frac":0.577,"by1":0.451,"by3":0.8367,"n":1960},"blend":{"solved":0.9832,"strokes":2.15,"frac":0.577,"by1":0.452,"by3":0.8495,"n":1960}},"confused":[["school bus","van",116],["suitcase","square",106],["underwear","shorts",86],["tiger","zebra",84],["truck","van",81],["sweater","t-shirt",73]]}};
+
+// ---------------------------------------------------------------- helpers
+const SLICES = ["A-I", "J-R", "S-Z"];
+const MODELS = [
+  { key: "mobilenet", name: "MobileNet", color: "var(--s-mobilenet)" },
+  { key: "gru", name: "GRU", color: "var(--s-gru)" },
+  { key: "blend", name: "Blend", color: "var(--s-blend)" },
+];
+const label = s => s.replace("-", "–");
+const pct = (v, d = 1) => (v * 100).toFixed(d) + "%";
+const fix = (v, d = 3) => v.toFixed(d);
+const el = (tag, attrs = {}, html = "") => {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+  e.innerHTML = html;
+  return e;
+};
+
+// ---------------------------------------------------------------- stat tiles
+(() => {
+  const all = SLICES.map(s => DATA[s]);
+  const nTest = all.reduce((a, d) => a + d.n_eval, 0);
+  const acc = all.reduce((a, d) => a + d.metrics.blend.accuracy * d.n_eval, 0) / nTest;
+  const simN = all.reduce((a, d) => a + d.sim.blend.n, 0);
+  const solvedN = all.reduce((a, d) => a + d.sim.blend.solved * d.sim.blend.n, 0);
+  const strokes = all.reduce((a, d) => a + d.sim.blend.strokes * d.sim.blend.solved * d.sim.blend.n, 0) / solvedN;
+  const ratio = all.reduce((a, d) => a + d.params.mobilenet / d.params.gru, 0) / all.length;
+  const tiles = [
+    ["345", "QuickDraw categories the alarm can ask for"],
+    [pct(acc), `test accuracy of the blend (${nTest.toLocaleString()} drawings)`],
+    [pct(solvedN / simN), `of simulated drawings stop the alarm, after ${strokes.toFixed(1)} strokes on average`],
+    [Math.round(ratio) + "×", "smaller: the stroke GRU vs. MobileNet"],
+  ];
+  const box = document.getElementById("stats");
+  for (const [v, l] of tiles) box.append(el("div", { class: "card stat" }, `<div class="value">${v}</div><div class="label">${l}</div>`));
+})();
+
+// ---------------------------------------------------------------- tables
+function fillTable(id, cols, bestCols) {
+  const tbody = document.querySelector(`#${id} tbody`);
+  for (const s of SLICES) {
+    const best = {};
+    for (const c of bestCols) best[c] = Math.max(...MODELS.map(m => cols[c](s, m.key)));
+    MODELS.forEach((m, i) => {
+      const tr = el("tr", i === 0 ? { class: "group-start" } : {});
+      tr.append(el("td", {}, i === 0 ? `${label(s)} <span class="muted">(${DATA[s].classes})</span>` : ""));
+      tr.append(el("td", {}, `<span class="swatch" style="background:${m.color}"></span>${m.name}`));
+      for (const [c, f] of Object.entries(cols)) {
+        const v = f(s, m.key);
+        const isBest = bestCols.includes(c) && v === best[c];
+        tr.append(el("td", isBest ? { class: "best" } : {}, cols.fmt?.[c] ? cols.fmt[c](v) : fix(v)));
+      }
+      tbody.append(tr);
+    });
+  }
+}
+
+(() => {
+  const M = (k) => (s, m) => DATA[s].metrics[m][k];
+  const cls = { acc: M("accuracy"), top3: M("top3_accuracy"), top5: M("top5_accuracy"), f1: M("macro_f1"), roc: M("roc_auc"), pr: M("pr_auc") };
+  Object.defineProperty(cls, "fmt", { value: {}, enumerable: false });
+  fillTable("cls-table", cls, Object.keys(cls));
+
+  const P = (i) => (s, m) => DATA[s].partial[m][i];
+  const part = { p25: P(0), p50: P(1), p75: P(2), p100: P(3) };
+  Object.defineProperty(part, "fmt", { value: {}, enumerable: false });
+  fillTable("partial-table", part, Object.keys(part));
+
+  const S = (k) => (s, m) => DATA[s].sim[m][k];
+  const sim = { solved: S("solved"), strokes: S("strokes"), frac: S("frac"), by1: S("by1"), by3: S("by3") };
+  Object.defineProperty(sim, "fmt", {
+    value: { solved: v => pct(v), strokes: v => v.toFixed(2), frac: v => pct(v, 0), by1: v => pct(v), by3: v => pct(v) },
+    enumerable: false,
+  });
+  // fewer strokes / smaller share is better for those two columns
+  const tbodyBest = ["solved", "by1", "by3"];
+  fillTable("sim-table", sim, tbodyBest);
+  // mark the lowest "strokes" and "share" per slice as best
+  const rows = [...document.querySelectorAll("#sim-table tbody tr")];
+  SLICES.forEach((s, si) => {
+    for (const [col, k] of [[3, "strokes"], [4, "frac"]]) {
+      const vals = MODELS.map(m => DATA[s].sim[m.key][k]);
+      const min = Math.min(...vals);
+      MODELS.forEach((m, mi) => { if (vals[mi] === min) rows[si * 3 + mi].children[col].classList.add("best"); });
+    }
+  });
+})();
+
+// ---------------------------------------------------------------- partial-drawing small multiples
+(() => {
+  const W = 300, H = 230, m = { t: 12, r: 64, b: 34, l: 38 };
+  const X = [25, 50, 75, 100], Y0 = 0.2, Y1 = 1.0;
+  const x = v => m.l + (v - 25) / 75 * (W - m.l - m.r);
+  const y = v => m.t + (1 - (v - Y0) / (Y1 - Y0)) * (H - m.t - m.b);
+  const ns = "http://www.w3.org/2000/svg";
+  const svgEl = (tag, attrs) => { const e = document.createElementNS(ns, tag); for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v); return e; };
+  const host = document.getElementById("partial-charts");
+
+  SLICES.forEach((s, si) => {
+    const panel = el("div", { class: "panel" }, `<h3>${label(s)} <small>· ${DATA[s].classes} categories</small></h3>`);
+    const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, role: "img",
+      "aria-label": `Accuracy on partial drawings for ${label(s)}: ` + MODELS.map(md => `${md.name} ${DATA[s].partial[md.key].map(v => pct(v, 0)).join(", ")}`).join("; ") });
+    // grid + axes (recessive)
+    const axis = svgEl("g", { class: "axis" });
+    for (let v = 0.2; v <= 1.0001; v += 0.2) {
+      axis.append(svgEl("line", { x1: m.l, x2: W - m.r, y1: y(v), y2: y(v), stroke: "var(--grid)", "stroke-width": 1 }));
+      const t = svgEl("text", { x: m.l - 8, y: y(v) + 4, "text-anchor": "end" }); t.textContent = pct(v, 0); axis.append(t);
+    }
+    X.forEach(v => { const t = svgEl("text", { x: x(v), y: H - m.b + 18, "text-anchor": "middle" }); t.textContent = v + "%"; axis.append(t); });
+    const xl = svgEl("text", { x: (m.l + W - m.r) / 2, y: H - 2, "text-anchor": "middle" }); xl.textContent = "share of strokes seen"; axis.append(xl);
+    svg.append(axis);
+
+    // lines + markers
+    MODELS.forEach(md => {
+      const vals = DATA[s].partial[md.key];
+      svg.append(svgEl("polyline", { points: vals.map((v, i) => `${x(X[i])},${y(v)}`).join(" "), fill: "none",
+        stroke: md.color, "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round" }));
+      vals.forEach((v, i) => svg.append(svgEl("circle", { cx: x(X[i]), cy: y(v), r: 4, fill: md.color, stroke: "var(--surface)", "stroke-width": 2 })));
+    });
+
+    // crosshair + tooltip
+    const cross = svgEl("line", { y1: m.t, y2: H - m.b, stroke: "rgba(255,255,255,.35)", "stroke-width": 1, "stroke-dasharray": "3 3", opacity: 0 });
+    svg.append(cross);
+    const tip = el("div", { class: "tooltip", role: "status" });
+    const hit = svgEl("rect", { x: m.l - 10, y: m.t, width: W - m.l - m.r + 20, height: H - m.t - m.b, fill: "transparent" });
+    const show = (i) => {
+      cross.setAttribute("x1", x(X[i])); cross.setAttribute("x2", x(X[i])); cross.setAttribute("opacity", 1);
+      const rows = MODELS.map(md => ({ md, v: DATA[s].partial[md.key][i] })).sort((a, b) => b.v - a.v);
+      tip.innerHTML = `<b>${label(s)} · ${X[i]}% of strokes</b>` + rows.map(r =>
+        `<div class="row"><span><span class="swatch" style="background:${r.md.color}"></span>${r.md.name}</span><b>${pct(r.v)}</b></div>`).join("");
+      const box = svg.getBoundingClientRect(), pbox = panel.getBoundingClientRect();
+      const px = box.left - pbox.left + x(X[i]) / W * box.width;
+      tip.style.opacity = 1;
+      const tw = tip.offsetWidth;
+      tip.style.left = Math.min(Math.max(px - tw / 2, 4), pbox.width - tw - 4) + "px";
+      tip.style.top = (box.top - pbox.top + 4) + "px";
+    };
+    const hide = () => { cross.setAttribute("opacity", 0); tip.style.opacity = 0; };
+    hit.addEventListener("pointermove", (e) => {
+      const r = svg.getBoundingClientRect();
+      const sx = (e.clientX - r.left) / r.width * W;
+      let best = 0; X.forEach((v, i) => { if (Math.abs(x(v) - sx) < Math.abs(x(X[best]) - sx)) best = i; });
+      show(best);
+    });
+    hit.addEventListener("pointerleave", hide);
+    svg.append(hit);
+
+    // direct labels at the line ends (right margin), nudged apart so they never overlap
+    {
+      const items = MODELS.map(md => ({ md, y0: y(DATA[s].partial[md.key][3]) })).sort((a, b) => a.y0 - b.y0);
+      items.forEach((it, k) => { it.yy = k ? Math.max(it.y0, items[k - 1].yy + 13) : it.y0; });
+      const shift = Math.max(0, items[items.length - 1].yy - (H - m.b));
+      items.forEach(it => {
+        const ly = it.yy - shift, lx = x(100) + 10;
+        if (Math.abs(ly - it.y0) > 2) svg.append(svgEl("line", { x1: x(100) + 5, y1: it.y0, x2: lx - 2, y2: ly, stroke: "rgba(255,255,255,.25)", "stroke-width": 1 }));
+        const t = svgEl("text", { x: lx, y: ly + 4, fill: "var(--text)", "font-size": 11, "font-family": "Space Grotesk, sans-serif" });
+        t.textContent = it.md.name; svg.append(t);
+      });
+    }
+
+    panel.append(svg, tip);
+    host.append(panel);
+  });
+})();
+
+// ---------------------------------------------------------------- confusions
+(() => {
+  const box = document.getElementById("confused");
+  for (const s of SLICES) {
+    const items = DATA[s].confused.map(([t, p, n]) => `<li><span>${t} → ${p}</span><span>${n}</span></li>`).join("");
+    box.append(el("div", { class: "card" }, `<h3>${label(s)}</h3><ul>${items}</ul>`));
+  }
+})();
+</script>
+</body>
+</html>

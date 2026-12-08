@@ -1,0 +1,199 @@
+{
+  "slice": "S-Z",
+  "n_classes": 98,
+  "split": "test",
+  "n_eval": 58800,
+  "per_class_drawings": 6000,
+  "gru_weight_in_blend": 0.5,
+  "metrics": {
+    "mobilenet": {
+      "accuracy": 0.8646258503401361,
+      "macro_precision": 0.8675231124430515,
+      "macro_recall": 0.8646258503401361,
+      "macro_f1": 0.8647011525493548,
+      "roc_auc": 0.9980080268017858,
+      "pr_auc": 0.929356247417287,
+      "top1_accuracy": 0.8646258503401361,
+      "top3_accuracy": 0.9626530612244898,
+      "top5_accuracy": 0.9783673469387755
+    },
+    "gru": {
+      "accuracy": 0.8462074829931973,
+      "macro_precision": 0.8479915307375506,
+      "macro_recall": 0.8462074829931974,
+      "macro_f1": 0.845450379296933,
+      "roc_auc": 0.9976136390466839,
+      "pr_auc": 0.9154287638069584,
+      "top1_accuracy": 0.8462074829931973,
+      "top3_accuracy": 0.9545068027210885,
+      "top5_accuracy": 0.9743197278911565
+    },
+    "blend": {
+      "accuracy": 0.899030612244898,
+      "macro_precision": 0.8995022724274198,
+      "macro_recall": 0.899030612244898,
+      "macro_f1": 0.8985260170595083,
+      "roc_auc": 0.9988244816139514,
+      "pr_auc": 0.9515132487982708,
+      "top1_accuracy": 0.899030612244898,
+      "top3_accuracy": 0.9736904761904762,
+      "top5_accuracy": 0.9848809523809524
+    }
+  },
+  "partial_fractions": [
+    0.25,
+    0.5,
+    0.75,
+    1.0
+  ],
+  "partial_accuracy": {
+    "mobilenet": [
+      0.37329931972789115,
+      0.5801700680272109,
+      0.8129251700680272,
+      0.8646258503401361
+    ],
+    "gru": [
+      0.5540816326530612,
+      0.6933333333333334,
+      0.8169387755102041,
+      0.8457312925170068
+    ],
+    "blend": [
+      0.507874149659864,
+      0.6959693877551021,
+      0.8639115646258504,
+      0.8989795918367347
+    ]
+  },
+  "params": {
+    "mobilenet": 1618306,
+    "gru": 233218
+  },
+  "cpu_latency_ms": {
+    "mobilenet": 80.24100001784973,
+    "gru": 1.2671045260503888,
+    "blend": 80.94031250220723
+  },
+  "dismissal_simulation": {
+    "mobilenet": {
+      "drawings": 1960,
+      "solved_rate": 0.9704081632653061,
+      "mean_strokes_to_dismiss": 2.349106203995794,
+      "median_strokes_to_dismiss": 2.0,
+      "mean_fraction_of_drawing": 0.6126165947847886,
+      "mean_strokes_per_drawing": 4.753571428571429,
+      "dismissed_by_stroke": {
+        "1": 0.37448979591836734,
+        "2": 0.6474489795918368,
+        "3": 0.8081632653061225,
+        "5": 0.9178571428571428
+      }
+    },
+    "gru": {
+      "drawings": 1960,
+      "solved_rate": 0.9673469387755103,
+      "mean_strokes_to_dismiss": 2.12710970464135,
+      "median_strokes_to_dismiss": 2.0,
+      "mean_fraction_of_drawing": 0.5770203986755088,
+      "mean_strokes_per_drawing": 4.753571428571429,
+      "dismissed_by_stroke": {
+        "1": 0.45102040816326533,
+        "2": 0.7107142857142857,
+        "3": 0.8367346938775511,
+        "5": 0.9198979591836735
+      }
+    },
+    "blend": {
+      "drawings": 1960,
+      "solved_rate": 0.9831632653061224,
+      "mean_strokes_to_dismiss": 2.1453035806953813,
+      "median_strokes_to_dismiss": 2.0,
+      "mean_fraction_of_drawing": 0.5774658287992113,
+      "mean_strokes_per_drawing": 4.753571428571429,
+      "dismissed_by_stroke": {
+        "1": 0.4520408163265306,
+        "2": 0.7112244897959183,
+        "3": 0.8494897959183674,
+        "5": 0.9377551020408164
+      }
+    }
+  },
+  "most_confused": [
+    {
+      "true": "school bus",
+      "predicted": "van",
+      "count": 116
+    },
+    {
+      "true": "suitcase",
+      "predicted": "square",
+      "count": 106
+    },
+    {
+      "true": "underwear",
+      "predicted": "shorts",
+      "count": 86
+    },
+    {
+      "true": "tiger",
+      "predicted": "zebra",
+      "count": 84
+    },
+    {
+      "true": "truck",
+      "predicted": "van",
+      "count": 81
+    },
+    {
+      "true": "sweater",
+      "predicted": "t-shirt",
+      "count": 73
+    },
+    {
+      "true": "trumpet",
+      "predicted": "trombone",
+      "count": 73
+    },
+    {
+      "true": "trombone",
+      "predicted": "trumpet",
+      "count": 73
+    },
+    {
+      "true": "zebra",
+      "predicted": "tiger",
+      "count": 68
+    },
+    {
+      "true": "t-shirt",
+      "predicted": "sweater",
+      "count": 67
+    },
+    {
+      "true": "wheel",
+      "predicted": "soccer ball",
+      "count": 61
+    },
+    {
+      "true": "zigzag",
+      "predicted": "squiggle",
+      "count": 57
+    },
+    {
+      "true": "suitcase",
+      "predicted": "toaster",
+      "count": 52
+    },
+    {
+      "true": "truck",
+      "predicted": "tractor",
+      "count": 50
+    },
+    {
+      "true": "van",
+      "predicted": "truck",
+      "count": 49
+    }
+  ]
+}

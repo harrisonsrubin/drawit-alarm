@@ -5,14 +5,20 @@ Run:  python app/app.py   then open http://127.0.0.1:8050
 The clock, alarm checking, sound and drawing canvas run client-side
 (assets/alarm.js) so the time shown is the browser's local time and the alarm
 can play audio. Python handles adding / toggling / deleting alarms (persisted in
-localStorage) and classifies the doodle with the MobileNet QuickDraw model
-(recognizer.py). When the model's weights are missing, a plain Dismiss button
-is shown instead.
+localStorage) and classifies the doodle with the QuickDraw models
+(recognizer.py): any of the 345 categories can be asked for, and each drawing
+is scored by the model of the slice that contains the target word. When the
+weights are missing, a plain Dismiss button is shown instead.
+
+Every challenge is logged to data/logs/challenges.jsonl (gitignored) with the
+time and number of strokes it took, for the report's usage numbers.
 """
 
+import json
 import random
 import time
 import uuid
+from pathlib import Path
 
 from dash import (
     ALL,
@@ -30,6 +36,7 @@ from dash import (
 from recognizer import load_recognizer
 
 TOP_K = 3  # alarm stops when the target is among the model's top-K guesses
+LOG_FILE = Path(__file__).resolve().parents[1] / "data" / "logs" / "challenges.jsonl"
 
 FONTS = "https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;700&display=swap"
 
@@ -316,6 +323,36 @@ def with_article(word: str) -> str:
     return ("an " if word[0].lower() in "aeiou" else "a ") + word
 
 
+# The current challenge (single-user local app), used for logging only.
+CHALLENGE: dict = {}
+
+
+def log_event(event: str, **fields) -> None:
+    """Append one JSON line to data/logs/challenges.jsonl; never breaks the app."""
+    try:
+        LOG_FILE.parent.mkdir(parents=True, exist_ok=True)
+        with open(LOG_FILE, "a") as f:
+            f.write(json.dumps({"event": event, "ts": time.time(), **fields}) + "\n")
+    except OSError as e:
+        print(f"[drawit] could not write log: {e}")
+
+
+def end_challenge(outcome: str, **fields) -> None:
+    if not CHALLENGE:
+        return
+    log_event(
+        outcome,
+        target=CHALLENGE["target"],
+        slice=CHALLENGE["slice"],
+        mode=CHALLENGE["mode"],
+        seconds=round(time.time() - CHALLENGE["start"], 2),
+        strokes=CHALLENGE["strokes"],
+        guesses=CHALLENGE["guesses"],
+        **fields,
+    )
+    CHALLENGE.clear()
+
+
 if RECOGNIZER is not None:
 
     def start_drawing_hint():
@@ -338,6 +375,12 @@ if RECOGNIZER is not None:
             return no_update, no_update, no_update
         choices = [c for c in RECOGNIZER.categories if c != current]
         word = random.choice(choices)
+        if rerolled:
+            end_challenge("rerolled")
+        sl = RECOGNIZER.slice_for(word)
+        CHALLENGE.update(target=word, slice=sl.tag, mode=sl.resolve_mode(RECOGNIZER.mode),
+                         start=time.time(), strokes=0, guesses=0)
+        log_event("start", target=word, slice=sl.tag, mode=CHALLENGE["mode"])
         return word, with_article(word), start_drawing_hint()
 
     # `target` must be State, not Input: ring -> target -> solved -> ring would be a
@@ -351,8 +394,11 @@ if RECOGNIZER is not None:
     def guess(strokes, target):
         if not strokes or not target:
             return start_drawing_hint(), no_update
-        top = RECOGNIZER.predict(strokes, k=5)
+        top = RECOGNIZER.predict(strokes, target=target, k=5)
         hit = target in [c for c, _ in top[:TOP_K]]
+        if CHALLENGE.get("target") == target:
+            CHALLENGE["strokes"] = len(strokes)
+            CHALLENGE["guesses"] += 1
         chips = [
             html.Span(
                 [c, html.Span(f"{p:.0%}", className="chip-p")],
@@ -361,6 +407,8 @@ if RECOGNIZER is not None:
             for c, p in top[:TOP_K]
         ]
         if hit:
+            if CHALLENGE.get("target") == target:
+                end_challenge("solved", rank=[c for c, _ in top].index(target) + 1)
             return [html.Span(f"✓ That's {with_article(target)}!", className="success"), *chips], time.time()
         return [html.Span("I see…", className="muted"), *chips], no_update
 

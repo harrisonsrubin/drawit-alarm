@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DrawIt Alarm</title>
+<meta name="description" content="An alarm clock you dismiss by drawing a doodle. Runs entirely in your browser.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<!-- Static build of app/app.py: same layout and class names, so the app's style.css applies unchanged.
+     The models run in the browser (nn.js); nothing is sent to a server. -->
+<div class="app">
+  <div class="bg" aria-hidden="true">
+    <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div><div class="grain"></div>
+  </div>
+  <a class="site-link" href="../">← About the project</a>
+
+  <main class="shell">
+    <!-- Clock -->
+    <section class="card clock-card">
+      <div id="dial" class="dial">
+        <div class="dial-ticks"></div>
+        <div class="dial-ring glow"></div>
+        <div class="dial-ring"></div>
+        <div class="dial-face">
+          <div id="clock-time" class="time"></div>
+          <div class="sub"><span id="clock-sec" class="sec"></span><span id="clock-ampm" class="ampm"></span></div>
+          <div id="clock-date" class="date"></div>
+        </div>
+      </div>
+      <div id="next-alarm" class="next"></div>
+      <div class="clock-tools">
+        <button id="test-btn" class="btn ghost small" title="Ring right now to try the drawing challenge">Try it now ⏰</button>
+      </div>
+    </section>
+
+    <!-- Alarms -->
+    <section class="card alarms-card">
+      <div class="card-head"><h2>Alarms</h2><span id="alarm-count" class="pill">0</span></div>
+      <div class="add-row">
+        <div class="time-picker">
+          <div class="digit"><input id="new-hour" class="dash-input-element" type="number" min="1" max="12" value="7" aria-label="Hour"></div>
+          <span class="colon">:</span>
+          <div class="digit"><input id="new-min" class="dash-input-element" type="number" min="0" max="59" value="00" aria-label="Minutes"></div>
+          <div id="new-ampm" class="seg" role="radiogroup" aria-label="AM or PM">
+            <label class="dash-options-list-option selected"><span class="dash-options-list-option-wrapper"><input type="radio" name="ampm" value="AM" checked></span>AM</label>
+            <label class="dash-options-list-option"><span class="dash-options-list-option-wrapper"><input type="radio" name="ampm" value="PM"></span>PM</label>
+          </div>
+        </div>
+        <div class="text-input"><input id="new-label" class="dash-input-element" type="text" placeholder="Label (optional)" maxlength="40"></div>
+        <button id="add-btn" class="btn primary">Set alarm</button>
+      </div>
+      <div id="add-error" class="error"></div>
+      <div id="alarm-list" class="alarm-list"></div>
+    </section>
+  </main>
+
+  <!-- Ringing overlay -->
+  <div id="overlay" class="overlay">
+    <div class="overlay-inner">
+      <div class="overlay-head">
+        <div class="pulse"><div class="bell">⏰</div></div>
+        <div>
+          <div id="overlay-time" class="overlay-time"></div>
+          <div id="overlay-label" class="overlay-label"></div>
+        </div>
+      </div>
+      <div class="challenge">
+        <div class="prompt"><span class="prompt-pre">Draw </span><span id="target-text"></span></div>
+        <div class="canvas-wrap">
+          <canvas id="draw-canvas" class="draw-canvas"></canvas>
+          <div class="canvas-hint">draw here</div>
+        </div>
+        <div id="guesses" class="guesses"></div>
+        <div class="challenge-tools">
+          <button id="clear-btn" class="btn small ghost">Clear</button>
+          <button id="reroll-btn" class="btn small ghost">New word ↻</button>
+        </div>
+        <div id="model-status" class="model-status"></div>
+      </div>
+      <div class="overlay-actions">
+        <button id="snooze-btn" class="btn ghost">Snooze 5 min</button>
+        <button id="dismiss-btn" class="btn primary" style="display:none">Dismiss</button>
+      </div>
+    </div>
+  </div>
+</div>
+<script type="module" src="app.js"></script>
+</body>
+</html>

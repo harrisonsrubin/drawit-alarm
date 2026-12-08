@@ -1,16 +1,30 @@
 # drawit-alarm
 DrawIt Alarm Clock: Stroke-Based Doodle Recognition to Dismiss Your Alarm
 
-## Quick start
+**Try it:** https://harrisonsrubin.github.io/drawit-alarm/web/ (runs entirely in the browser) ·
+**Project page:** https://harrisonsrubin.github.io/drawit-alarm/
+
+## In the browser (GitHub Pages)
+
+GitHub Pages publishes the repository root of `main`: the project page (`index.html`)
+and the alarm app (`web/`); `.nojekyll` tells Pages to serve the files as they are.
+The app is a JavaScript port of the Dash app that runs both models in the browser with
+no server or libraries. Its predictions match the Python app (100% top-1 agreement on
+900 test drawings). After retraining, refresh its weights with:
+
+```bash
+python -m models.export_web               # models/weights/*.pt -> web/models/
+python3 -m http.server 8765               # from the repo root; preview at http://localhost:8765
+```
+
+GitHub Pages settings: **Deploy from a branch → `main` / `(root)`** (the current setting). Changes go live after they are merged into `main`.
+
+## Quick start (Python app)
 
 ```bash
 pip install -r app/requirements.txt
 
-# 1. Model weights: mobilenet_{A-I,J-R,S-Z}.pt are already in models/weights/.
-#    Optional: copy gru_{A-I,J-R,S-Z}.pt from Google Drive (drawit-alarm-data/weights/)
-#    into models/weights/ to enable the stroke-based GRU.
-
-# 2. Run the alarm clock
+# Model weights (mobilenet_* and gru_* for A-I, J-R, S-Z) are already in models/weights/.
 python app/app.py                          # http://127.0.0.1:8050
 ```
 
@@ -52,4 +66,6 @@ them in `data/` (gitignored), so they share one download.
 | `eval/evaluate.py` | Uniform evaluation of every slice, writes `eval/results/` |
 | `app/recognizer.py` | Loads all slices and classifies canvas strokes, routed by target |
 | `app/app.py`, `app/assets/` | Dash alarm clock UI + drawing canvas |
+| `models/export_web.py` | Exports the weights for the browser app |
+| `index.html`, `web/` | GitHub Pages site: project page and the in-browser alarm app |
 | `data/` | Downloaded drawings, bitmap caches and app logs (gitignored) |
